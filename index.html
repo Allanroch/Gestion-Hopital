@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediFlow — Système Hospitalier Intelligent</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ═══════ NAVIGATION ═══════ -->
+<nav class="nav-bar">
+  <div class="nav-inner">
+    <div class="nav-logo-wrap">
+      <div class="nav-pulse"></div>
+      <span class="nav-logo">Medi<span class="logo-accent">Flow</span></span>
+      <span id="nav-dept-badge" class="dept-badge hidden"></span>
+    </div>
+    <div id="nav-user" class="nav-user hidden">
+      <div class="nav-user-info">
+        <div id="nav-user-name" class="nav-user-name"></div>
+        <div id="nav-user-role" class="nav-user-role"></div>
+      </div>
+      <button onclick="logout()" class="btn-logout">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════ MAIN ═══════ -->
+<main id="app-main">
+
+  <!-- ══ LANDING PAGE ══ -->
+  <div id="page-landing" class="page-enter">
+
+    <!-- Hero Banner -->
+    <div class="hero-banner">
+      <div class="hero-orb hero-orb-1"></div>
+      <div class="hero-orb hero-orb-2"></div>
+      <div class="hero-content">
+        <div class="hero-eyebrow">Système Hospitalier Intégré</div>
+        <h1 class="hero-title">Medi<span>Flow</span> Hôpital</h1>
+        <p class="hero-subtitle">Gestion des patients · Consultation IA diagnostique · Suivi par département</p>
+        <div class="hero-stats-row">
+          <div class="hero-stat">
+            <span id="stat-depts" class="hero-stat-num">—</span>
+            <span class="hero-stat-lbl">Départements</span>
+          </div>
+          <div class="hero-stat-divider"></div>
+          <div class="hero-stat">
+            <span id="stat-staff" class="hero-stat-num">—</span>
+            <span class="hero-stat-lbl">Personnel</span>
+          </div>
+          <div class="hero-stat-divider"></div>
+          <div class="hero-stat">
+            <span id="stat-today" class="hero-stat-num">—</span>
+            <span class="hero-stat-lbl">Patients aujourd'hui</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin & Reception Quick Access -->
+    <div class="quick-access-row">
+      <div onclick="openLogin('admin')" class="quick-card quick-admin">
+        <div class="quick-icon-wrap admin-icon">
+          <i data-lucide="shield-check" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <div class="quick-title">Administrateur</div>
+          <div class="quick-sub">Contrôle total du système</div>
+        </div>
+        <i data-lucide="chevron-right" class="quick-arrow"></i>
+      </div>
+      <div onclick="openLogin('reception')" class="quick-card quick-reception">
+        <div class="quick-icon-wrap reception-icon">
+          <i data-lucide="clipboard-list" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <div class="quick-title">Réception</div>
+          <div class="quick-sub">Enregistrement patients</div>
+        </div>
+        <i data-lucide="chevron-right" class="quick-arrow"></i>
+      </div>
+    </div>
+
+    <!-- Departments Grid -->
+    <div class="section-header">
+      <h2 class="section-title">Départements Médicaux</h2>
+      <span class="section-count" id="depts-count"></span>
+    </div>
+    <div id="depts-grid" class="depts-grid"></div>
+  </div>
+
+  <!-- ══ ADMIN DASHBOARD ══ -->
+  <div id="page-admin" class="page-enter hidden">
+    <div class="dash-header">
+      <div class="dash-header-icon admin-icon-lg">
+        <i data-lucide="shield-check" class="w-7 h-7 text-white"></i>
+      </div>
+      <div>
+        <h2 class="dash-title">Tableau de Bord Administrateur</h2>
+        <p class="dash-sub">Gestion complète — Personnel · Départements · Accès</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="tab-nav" id="admin-tabs">
+        <button class="tab-btn active" onclick="showAdminTab('depts',this)">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>Départements
+        </button>
+        <button class="tab-btn" onclick="showAdminTab('staff',this)">
+          <i data-lucide="users" class="w-4 h-4"></i>Personnel
+        </button>
+        <button class="tab-btn" onclick="showAdminTab('logins',this)">
+          <i data-lucide="activity" class="w-4 h-4"></i>Connexions
+        </button>
+        <button class="tab-btn" onclick="showAdminTab('ai-log',this)">
+          <i data-lucide="brain-circuit" class="w-4 h-4"></i>Historique IA
+        </button>
+      </div>
+
+      <!-- DEPTS TAB -->
+      <div id="admin-tab-depts" class="tab-body">
+        <div class="two-col-layout">
+          <div>
+            <h3 class="sub-section-title">Départements actifs</h3>
+            <div id="admin-depts-list" class="dept-admin-list"></div>
+          </div>
+          <div>
+            <div class="form-card">
+              <div class="form-card-title">
+                <i data-lucide="plus-circle" class="w-5 h-5 text-teal-500"></i>
+                Nouveau Département
+              </div>
+              <form onsubmit="addDepartment(event)" class="form-stack">
+                <div class="field-group">
+                  <label class="field-label">Nom du département</label>
+                  <input id="new-dept-name" class="field-input" placeholder="Ex: Endocrinologie" required>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Icône médicale</label>
+                  <select id="new-dept-icon" class="field-input">
+                    <option value="stethoscope">🩺 Stéthoscope</option>
+                    <option value="heart-pulse">❤️‍🔥 Cardio</option>
+                    <option value="brain">🧠 Cerveau/Neuro</option>
+                    <option value="eye">👁️ Œil</option>
+                    <option value="bone">🦴 Os/Orthopédie</option>
+                    <option value="baby">👶 Pédiatrie</option>
+                    <option value="wind">💨 Poumon/Pneumo</option>
+                    <option value="droplets">💧 Urologie</option>
+                    <option value="flask-conical">🧪 Laboratoire</option>
+                    <option value="scan">🔍 Radiologie</option>
+                    <option value="scissors">✂️ Chirurgie</option>
+                    <option value="activity">📈 Kiné</option>
+                    <option value="zap">⚡ Urgences</option>
+                    <option value="smile">😁 Dentaire/Stomato</option>
+                    <option value="ear">👂 ORL</option>
+                    <option value="syringe">💉 Soins Infirmiers</option>
+                    <option value="pill">💊 Pharmacie</option>
+                    <option value="bed">🛏️ Hospitalisation</option>
+                    <option value="microscope">🔬 Biologie</option>
+                    <option value="thermometer">🌡️ Médecine Interne</option>
+                    <option value="shield">🛡️ Immunologie</option>
+                    <option value="dna">🧬 Génétique</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Couleur thème</label>
+                  <select id="new-dept-color" class="field-input">
+                    <option value="red">Rouge</option>
+                    <option value="blue">Bleu</option>
+                    <option value="green">Vert</option>
+                    <option value="purple">Violet</option>
+                    <option value="yellow">Jaune</option>
+                    <option value="pink">Rose</option>
+                    <option value="cyan">Cyan</option>
+                    <option value="orange">Orange</option>
+                    <option value="teal">Turquoise</option>
+                    <option value="indigo">Indigo</option>
+                    <option value="lime">Lime</option>
+                    <option value="amber">Ambre</option>
+                    <option value="violet">Violet foncé</option>
+                    <option value="rose">Rose foncé</option>
+                    <option value="sky">Ciel</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-full">
+                  <i data-lucide="plus" class="w-4 h-4"></i>Créer le département
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STAFF TAB -->
+      <div id="admin-tab-staff" class="tab-body hidden">
+        <div class="two-col-layout">
+          <div>
+            <div class="table-toolbar">
+              <h3 class="sub-section-title">Tout le personnel</h3>
+              <input id="staff-search" oninput="filterStaff()" placeholder="🔍 Rechercher…" class="field-input search-input">
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nom complet</th>
+                    <th>Email</th>
+                    <th>Mot de passe</th>
+                    <th>Département</th>
+                    <th>Rôle</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="staff-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="form-card">
+              <div class="form-card-title">
+                <i data-lucide="user-plus" class="w-5 h-5 text-teal-500"></i>
+                Ajouter Personnel
+              </div>
+              <form onsubmit="addStaff(event)" class="form-stack">
+                <div class="field-group">
+                  <label class="field-label">Nom complet</label>
+                  <input id="new-staff-name" class="field-input" placeholder="Dr. Jean Dupont" required>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Email</label>
+                  <input id="new-staff-email" type="email" class="field-input" placeholder="jean@hopital.com" required>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Mot de passe</label>
+                  <input id="new-staff-pass" type="text" class="field-input" placeholder="Mot de passe" required>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Département</label>
+                  <select id="new-staff-dept" class="field-input" required>
+                    <option value="">— Sélectionner —</option>
+                  </select>
+                </div>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="new-staff-head" class="w-4 h-4 accent-teal-600">
+                  <span>Chef de département</span>
+                </label>
+                <button type="submit" class="btn btn-primary w-full">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i>Ajouter
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOGINS TAB -->
+      <div id="admin-tab-logins" class="tab-body hidden">
+        <div class="table-toolbar">
+          <h3 class="sub-section-title">Historique des connexions</h3>
+          <button onclick="clearLoginHistory()" class="btn btn-danger-light">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>Vider
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Email</th><th>Date & Heure</th><th>Résultat</th></tr></thead>
+            <tbody id="logins-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- AI LOG TAB -->
+      <div id="admin-tab-ai-log" class="tab-body hidden">
+        <h3 class="sub-section-title mb-4">Historique des consultations IA</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Nom</th><th>Email</th><th>Département</th><th>Symptômes</th><th>Diagnostic principal</th><th>Date</th></tr></thead>
+            <tbody id="ai-log-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RECEPTION DASHBOARD ══ -->
+  <div id="page-reception" class="page-enter hidden">
+    <div class="dash-header">
+      <div class="dash-header-icon reception-icon-lg">
+        <i data-lucide="clipboard-list" class="w-7 h-7 text-white"></i>
+      </div>
+      <div class="flex-1">
+        <h2 class="dash-title">Réception — Enregistrement Patients</h2>
+        <p class="dash-sub">Orientation des patients vers les départements médicaux</p>
+      </div>
+      <button onclick="exportReceptionExcel()" class="btn btn-export">
+        <i data-lucide="download" class="w-4 h-4"></i>Export Excel du jour
+      </button>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon blue-icon"><i data-lucide="users" class="w-5 h-5"></i></div>
+        <div id="rec-total" class="stat-num text-blue-700">0</div>
+        <div class="stat-lbl">Patients aujourd'hui</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber-icon"><i data-lucide="clock" class="w-5 h-5"></i></div>
+        <div id="rec-waiting" class="stat-num text-amber-600">0</div>
+        <div class="stat-lbl">En attente</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon teal-icon"><i data-lucide="stethoscope" class="w-5 h-5"></i></div>
+        <div id="rec-consult" class="stat-num text-teal-600">0</div>
+        <div class="stat-lbl">En consultation</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green-icon"><i data-lucide="check-circle" class="w-5 h-5"></i></div>
+        <div id="rec-done" class="stat-num text-green-600">0</div>
+        <div class="stat-lbl">Terminés</div>
+      </div>
+    </div>
+
+    <div class="two-col-layout">
+      <!-- Form -->
+      <div class="panel p-6">
+        <h3 class="sub-section-title mb-4 flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-5 h-5 text-blue-500"></i>Nouveau Patient
+        </h3>
+        <form onsubmit="registerPatient(event)" class="form-stack">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="field-group">
+              <label class="field-label">Prénom *</label>
+              <input id="p-prenom" class="field-input" placeholder="Prénom" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Nom *</label>
+              <input id="p-nom" class="field-input" placeholder="Nom" required>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="field-group">
+              <label class="field-label">Âge *</label>
+              <input id="p-age" type="number" class="field-input" placeholder="Âge" min="0" max="120" required>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Genre *</label>
+              <select id="p-genre" class="field-input" required>
+                <option value="">—</option>
+                <option value="M">Masculin</option>
+                <option value="F">Féminin</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Téléphone</label>
+            <input id="p-tel" class="field-input" placeholder="6XXXXXXXX">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Motif de consultation *</label>
+            <textarea id="p-motif" class="field-input" rows="3" placeholder="Décrivez les symptômes…" required></textarea>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Département de destination *</label>
+            <select id="p-dept" class="field-input" required>
+              <option value="">— Choisir le département —</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary w-full py-3 text-base">
+            <i data-lucide="clipboard-check" class="w-5 h-5"></i>Enregistrer le Patient
+          </button>
+        </form>
+      </div>
+
+      <!-- Patients List -->
+      <div class="panel p-6">
+        <div class="table-toolbar mb-4">
+          <h3 class="sub-section-title flex items-center gap-2">
+            <i data-lucide="list" class="w-5 h-5 text-blue-500"></i>Patients du jour
+          </h3>
+          <input oninput="filterReceptionPatients(this.value)" id="rec-search" placeholder="🔍 Rechercher…" class="field-input search-input">
+        </div>
+        <div id="rec-patients-list" class="patient-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DEPARTMENT DASHBOARD ══ -->
+  <div id="page-dept" class="page-enter hidden">
+    <!-- Dynamic Dept Header -->
+    <div id="dept-header" class="dept-hero">
+      <div id="dept-hero-bg" class="dept-hero-bg"></div>
+      <div class="dept-hero-content">
+        <div id="dept-hero-symbol" class="dept-hero-symbol"></div>
+        <div>
+          <div id="dept-hero-name" class="dept-hero-name"></div>
+          <div id="dept-hero-role" class="dept-hero-role"></div>
+        </div>
+      </div>
+      <button onclick="exportDeptExcel()" class="btn-export-white">
+        <i data-lucide="download" class="w-4 h-4"></i>Export Excel
+      </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div id="d-icon-total" class="stat-icon blue-icon"><i data-lucide="users" class="w-5 h-5"></i></div>
+        <div id="dept-stat-total" class="stat-num">0</div>
+        <div class="stat-lbl">Patients aujourd'hui</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber-icon"><i data-lucide="clock" class="w-5 h-5"></i></div>
+        <div id="dept-stat-wait" class="stat-num text-amber-600">0</div>
+        <div class="stat-lbl">En attente</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon teal-icon"><i data-lucide="stethoscope" class="w-5 h-5"></i></div>
+        <div id="dept-stat-consult" class="stat-num text-teal-600">0</div>
+        <div class="stat-lbl">En consultation</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green-icon"><i data-lucide="check-circle" class="w-5 h-5"></i></div>
+        <div id="dept-stat-done" class="stat-num text-green-600">0</div>
+        <div class="stat-lbl">Terminés</div>
+      </div>
+    </div>
+
+    <!-- Dept Tabs Panel -->
+    <div class="panel">
+      <div class="tab-nav">
+        <button class="tab-btn active" onclick="showDeptTab('patients',this)">
+          <i data-lucide="users" class="w-4 h-4"></i>Mes Patients
+        </button>
+        <button id="btn-ai-tab" class="tab-btn tab-ai-highlight" onclick="showDeptTab('ai',this)">
+          <i data-lucide="bot" class="w-4 h-4"></i>🧬 Consultation IA
+        </button>
+        <button id="btn-mgmt-tab" class="tab-btn hidden" onclick="showDeptTab('mgmt',this)">
+          <i data-lucide="database" class="w-4 h-4"></i>Base de données IA
+        </button>
+      </div>
+
+      <!-- PATIENTS TAB -->
+      <div id="dept-tab-patients" class="tab-body">
+        <div class="table-toolbar mb-4">
+          <h3 class="sub-section-title">Liste des patients</h3>
+          <select id="dept-filter" onchange="renderDeptPatients()" class="field-input" style="width:160px">
+            <option value="all">Tous les statuts</option>
+            <option value="waiting">En attente</option>
+            <option value="in_consultation">En consultation</option>
+            <option value="done">Terminés</option>
+          </select>
+        </div>
+        <div id="dept-patients-list" class="patient-list"></div>
+      </div>
+
+      <!-- AI CONSULTATION TAB -->
+      <div id="dept-tab-ai" class="tab-body hidden">
+        <div class="ai-chat-layout">
+          <!-- LEFT: Chat -->
+          <div class="ai-chat-panel">
+            <div class="ai-chat-header">
+              <div class="ai-status-dot"></div>
+              <span class="font-semibold text-gray-800">Assistant Diagnostic IA</span>
+              <span class="ai-badge">Alimenté par Claude AI</span>
+            </div>
+
+            <div id="ai-chat-window" class="chat-window">
+              <div class="chat-welcome">
+                <div class="chat-welcome-icon">
+                  <i data-lucide="bot" class="w-10 h-10 text-teal-500"></i>
+                </div>
+                <div class="chat-welcome-title">Bonjour Docteur 👨‍⚕️</div>
+                <div class="chat-welcome-text">Décrivez les symptômes de votre patient en détail. L'IA analysera et proposera les diagnostics les plus probables avec leur pourcentage de compatibilité.</div>
+                <div class="chat-tips">
+                  <span class="chat-tip">💡 Soyez précis sur l'intensité</span>
+                  <span class="chat-tip">⏱️ Mentionnez la durée</span>
+                  <span class="chat-tip">🔗 Indiquez les comorbidités</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Symptom Quick Chips -->
+            <div class="chips-section">
+              <div class="chips-label">Symptômes rapides :</div>
+              <div id="symptom-chips" class="chips-wrap"></div>
+            </div>
+
+            <!-- Input Bar -->
+            <div class="chat-input-bar">
+              <input id="ai-input" class="chat-input" 
+                placeholder="Décrivez les symptômes : fièvre 39°, toux sèche depuis 3 jours, fatigue intense…"
+                onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAIMsg()}">
+              <button onclick="sendAIMsg()" class="chat-send-btn">
+                <i data-lucide="send" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- RIGHT: Config & Info -->
+          <div class="ai-side-panel">
+            <!-- API Key Card -->
+            <div class="ai-config-card">
+              <div class="ai-config-title">
+                <i data-lucide="key" class="w-4 h-4 text-amber-500"></i>
+                Clé API Anthropic
+              </div>
+              <input id="api-key-input" type="password" class="field-input text-sm mb-2" placeholder="sk-ant-api03-…">
+              <button onclick="saveApiKey()" class="btn btn-ghost w-full text-sm">
+                <i data-lucide="save" class="w-4 h-4"></i>Enregistrer
+              </button>
+              <p class="ai-config-note">Sans clé → base locale intelligente. Avec clé API Anthropic → diagnostic Claude IA avancé.</p>
+            </div>
+
+            <!-- How it works -->
+            <div class="ai-how-card">
+              <div class="ai-how-title">Comment ça marche ?</div>
+              <div class="ai-how-step">
+                <span class="ai-how-num">1</span>
+                <span>Sélectionnez des symptômes rapides ou décrivez librement</span>
+              </div>
+              <div class="ai-how-step">
+                <span class="ai-how-num">2</span>
+                <span>L'IA analyse la corrélation symptômes → pathologies</span>
+              </div>
+              <div class="ai-how-step">
+                <span class="ai-how-num">3</span>
+                <span>Recevez un classement des diagnostics avec pourcentages</span>
+              </div>
+              <div class="ai-disclaimer">⚠️ Outil d'aide au diagnostic uniquement. Ne remplace pas l'examen clinique.</div>
+            </div>
+
+            <!-- Today's AI consultations count -->
+            <div class="ai-counter-card">
+              <i data-lucide="brain-circuit" class="w-8 h-8 text-teal-500 mb-2"></i>
+              <div id="ai-today-count" class="text-2xl font-bold text-gray-800">0</div>
+              <div class="text-xs text-slate-500">consultations IA aujourd'hui</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DATABASE MANAGEMENT TAB (Head only) -->
+      <div id="dept-tab-mgmt" class="tab-body hidden">
+        <div class="two-col-layout">
+          <div>
+            <h3 class="sub-section-title mb-3 flex items-center gap-2">
+              <i data-lucide="file-heart" class="w-5 h-5 text-red-500"></i>Maladies dans la base IA
+            </h3>
+            <div class="form-card mb-4">
+              <form onsubmit="addDisease(event)" class="form-stack">
+                <input id="new-dis-name" class="field-input text-sm" placeholder="Nom de la maladie" required>
+                <input id="new-dis-symptoms" class="field-input text-sm" placeholder="IDs symptômes (ex: fievre,toux,fatigue)">
+                <select id="new-dis-dept" class="field-input text-sm">
+                  <option value="general">Général</option>
+                </select>
+                <button type="submit" class="btn btn-primary text-sm w-full">
+                  <i data-lucide="plus" class="w-4 h-4"></i>Ajouter maladie
+                </button>
+              </form>
+            </div>
+            <div id="diseases-list" class="scrollable-list"></div>
+          </div>
+          <div>
+            <h3 class="sub-section-title mb-3 flex items-center gap-2">
+              <i data-lucide="list-checks" class="w-5 h-5 text-teal-500"></i>Symptômes dans la base IA
+            </h3>
+            <div class="form-card mb-4">
+              <form onsubmit="addSymptom(event)" class="form-stack">
+                <input id="new-sym-name" class="field-input text-sm" placeholder="Nom (ex: Fièvre élevée)" required>
+                <input id="new-sym-id" class="field-input text-sm" placeholder="ID unique (ex: fievre_haute)" required>
+                <button type="submit" class="btn btn-primary text-sm w-full">
+                  <i data-lucide="plus" class="w-4 h-4"></i>Ajouter symptôme
+                </button>
+              </form>
+            </div>
+            <div id="symptoms-list" class="scrollable-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════ LOGIN MODAL ═══════ -->
+<div id="login-modal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <div id="modal-dept-name" class="modal-dept-name"></div>
+        <h2 id="modal-title" class="modal-title">Connexion</h2>
+      </div>
+      <button onclick="closeLogin()" class="modal-close">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div id="modal-dept-icon" class="modal-dept-icon-wrap"></div>
+    <form onsubmit="doLogin(event)" class="form-stack">
+      <input type="hidden" id="login-dept-id">
+      <div class="field-group">
+        <label class="field-label">Adresse email</label>
+        <div class="input-icon-wrap">
+          <i data-lucide="mail" class="input-icon"></i>
+          <input id="login-email" type="email" class="field-input pl-10" placeholder="email@hopital.com" required>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Mot de passe</label>
+        <div class="input-icon-wrap">
+          <i data-lucide="lock" class="input-icon"></i>
+          <input id="login-password" type="password" class="field-input pl-10" placeholder="••••••••" required>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary w-full py-3 text-base mt-2">
+        <i data-lucide="log-in" class="w-5 h-5"></i>Se connecter
+      </button>
+    </form>
+    <p class="modal-footer-note">Accès réservé au personnel hospitalier autorisé</p>
+  </div>
+</div>
+
+<!-- Patient Modal -->
+<div id="patient-modal" class="modal-overlay hidden">
+  <div class="modal-box" style="max-width:520px">
+    <div class="modal-header">
+      <h3 class="modal-title">Détail Patient</h3>
+      <button onclick="document.getElementById('patient-modal').classList.add('hidden')" class="modal-close">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <div id="patient-modal-body"></div>
+    <div id="patient-modal-actions" class="flex gap-3 mt-4 pt-4 border-t border-slate-100"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
